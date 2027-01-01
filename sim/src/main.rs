@@ -7,6 +7,8 @@ mod brcm_usb;
 #[path = "../../src/bridge.rs"]
 mod bridge;
 mod chip;
+#[path = "../../src/update.rs"]
+mod update;
 mod usbip;
 
 use std::{
@@ -137,9 +139,17 @@ impl Air {
             r[34] = 0;
             let (sum, carry) = u16::from_be_bytes([eth[36], eth[37]]).overflowing_add(0x0800);
             r[36..38].copy_from_slice(&(sum + u16::from(carry)).to_be_bytes());
-            self.push_eth(2, &r);
+            // A ping with 1000 bytes of data gets a burst of answers, like the packets of a download.
+            for _ in 0..if r.len() == 1042 { 25 } else { 1 } {
+                self.push_eth(2, &r);
+            }
         }
     }
+}
+
+fn enter_update_mode() {
+    println!("sim: update mode");
+    std::process::exit(0);
 }
 
 fn hex(data: &[u8]) -> String {
@@ -267,7 +277,7 @@ async fn main() {
         tokio::select! {
             r = port.run() => println!("sim: kernel side closed: {r:?}"),
             _ = async {
-                let mut state = brcm_usb::State::new();
+                let mut state = brcm_usb::State::new(enter_update_mode);
                 brcm_usb::run(port.clone(), &mut state, wifi, control).await
             } => (),
         }

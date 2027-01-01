@@ -20,6 +20,7 @@ use embassy_usb::{Builder, Config, Handler};
 use heapless::Vec;
 
 use crate::bridge;
+use crate::update::UpdateMode;
 
 const PACKET: usize = 64;
 const PACKET_SIZE: u16 = 64;
@@ -108,10 +109,11 @@ pub(crate) struct State<'d> {
     mailbox: RefCell<Mailbox>,
     new: Signal<NoopRawMutex, ()>,
     handler: Option<Commands<'d>>,
+    update: UpdateMode,
 }
 
 impl State<'_> {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new(enter_update_mode: fn()) -> Self {
         Self {
             config_desc: [0; 64],
             bos_desc: [0; 16],
@@ -119,6 +121,7 @@ impl State<'_> {
             mailbox: RefCell::new(Mailbox { frame: Vec::new(), done: false }),
             new: Signal::new(),
             handler: None,
+            update: UpdateMode::new(enter_update_mode),
         }
     }
 }
@@ -149,6 +152,7 @@ pub(crate) async fn run<'d, D: Driver<'d>>(
     let mut from_usb = alt.endpoint_bulk_out(None, PACKET_SIZE);
     let mut to_usb = alt.endpoint_bulk_in(None, PACKET_SIZE);
     drop(function);
+    state.update.add_to(&mut builder); // after the Wi-Fi interface, which the driver expects to be the first
     let mut usb = builder.build();
 
     control.set_passthrough();

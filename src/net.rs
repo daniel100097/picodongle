@@ -8,6 +8,7 @@
 
 mod board;
 mod bridge;
+mod update;
 
 use core::{cell::RefCell, future::poll_fn, task::Poll};
 
@@ -56,9 +57,11 @@ async fn main(spawner: Spawner) {
 
         let (mut config_desc, mut bos_desc, mut control_buf) = ([0; 256], [0; 64], [0; 64]);
         let mut ncm_state = State::new();
+        let mut update_mode = update::UpdateMode::new(board::enter_update_mode);
         let mut builder =
             embassy_usb::Builder::new(usb_driver, config, &mut config_desc, &mut bos_desc, &mut [], &mut control_buf);
         let (mut to_usb, mut from_usb) = CdcNcmClass::new(&mut builder, &mut ncm_state, mac, 64).split();
+        update_mode.add_to(&mut builder);
         let mut usb = builder.build();
 
         // LED: solid = connected, blinking = can't join.

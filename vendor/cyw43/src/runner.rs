@@ -650,9 +650,8 @@ where
 
                     if status & STATUS_F2_PKT_AVAILABLE != 0 {
                         let len = (status & STATUS_F2_PKT_LEN_MASK) >> STATUS_F2_PKT_LEN_SHIFT;
-                        if self.ioctl_state.passthrough.get() {
-                            self.ch.rx_buf().await; // picodongle: leave it in the chip until there is room
-                        }
+                        // picodongle: leave it in the chip until there is room, instead of losing it.
+                        self.ch.rx_buf().await;
                         self.bus.wlan_read(&mut aligned_mut(buf)[..len as usize]).await;
                         trace!("rx {:02x}", Bytes(&slice8_mut(buf)[..(len as usize).min(48)]));
                         self.rx(&mut slice8_mut(buf)[..len as usize]);

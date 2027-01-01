@@ -8,6 +8,7 @@
 mod board;
 mod brcm_usb;
 mod bridge;
+mod update;
 
 use embassy_executor::Spawner;
 use embassy_futures::join::join;
@@ -22,7 +23,7 @@ async fn main(spawner: Spawner) {
         control.init(board::CLM).await;
         control.gpio_set(0, true).await; // LED: the chip is up. From here on it belongs to the PC.
 
-        let mut state = brcm_usb::State::new();
+        let mut state = brcm_usb::State::new(board::enter_update_mode);
         brcm_usb::run(usb_driver, &mut state, wifi, control).await
     };
 

@@ -17,6 +17,11 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
     cortex_m::peripheral::SCB::sys_reset()
 }
 
+/// Restart into the chip's built-in USB bootloader, as if BOOTSEL was held while plugging in.
+pub(crate) fn enter_update_mode() {
+    embassy_rp::rom_data::reset_to_usb_boot(0, 0);
+}
+
 /// Regulatory data for `Control::init`.
 pub(crate) static CLM: &Aligned<A4, [u8]> = aligned_bytes!("../firmware/43439A0_clm.bin");
 
