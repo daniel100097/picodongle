@@ -2,83 +2,108 @@
 
 # picodongle
 
-Turns a Raspberry Pi Pico W or Pico 2 W into a USB Wi-Fi stick, in Rust. There are two firmwares:
+[![build](https://github.com/daniel100097/picodongle/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/daniel100097/picodongle/actions/workflows/build.yml)
+
+Turns a Raspberry Pi Pico W or Pico 2 W into a USB Wi-Fi stick. On Linux it shows up as a real Wi-Fi card: you choose
+the network in the normal Wi-Fi menu, and there is nothing to install on the PC.
+
+## Install
+
+1. Download the file for your board from the [latest release](https://github.com/daniel100097/picodongle/releases/latest):
+   `picodongle-wifi-pico-w.uf2` or `picodongle-wifi-pico2-w.uf2`.
+2. Hold BOOTSEL while plugging the Pico in. It shows up as a USB drive.
+3. Copy the file onto that drive. The Pico restarts by itself.
+4. When the LED turns on, choose a 2.4 GHz network in your Wi-Fi menu.
+
+Not on Linux? See [the other firmware](#two-firmwares).
+
+## Two firmwares
 
 | | `picodongle-wifi` | `picodongle-net` |
 |---|---|---|
 | The PC sees | a Wi-Fi card | a network adapter |
 | Choose the network | in the PC's Wi-Fi menu | when building the firmware |
-| Meant for | Linux, with the `brcmfmac` driver (Fedora has it) | Linux, macOS, Windows 11, some Android phones |
+| Meant for | Linux, with the `brcmfmac` driver (Fedora and Raspberry Pi OS have it) | Linux, macOS, Windows 11, some Android phones |
 | IPv6 | yes | no |
+| Password | stays on the PC | is inside the firmware |
+| LED | on: the Wi-Fi chip has started | on: connected, blinking: can't join |
+| Download / upload, measured | about 6 / 7 Mbit/s | about 2.5 / 3.5 Mbit/s |
 
-Both are limited to 2.4 GHz networks and a few Mbit/s (USB full speed is 12 Mbit/s).
+`picodongle-net` is not in the releases, because it has your network name and password built in. You have to
+[build it yourself](#build-from-source). Anyone holding the stick can read the password out, so don't share those builds.
 
-## Status
+## What has been tested
 
-Both firmwares work on a real Pico 2 W, tested with Raspberry Pi OS (Linux 6.18) on a WPA2 network:
+- **Pico 2 W on Raspberry Pi OS (Linux 6.18):** both firmwares, on a WPA2 network. The speeds above are from there.
+- **Fedora (Linux 7.2):** recognizes `picodongle-wifi` and scans. Connecting has not been tried.
+- **Not tried yet:** the Pico W, and `picodongle-net` on macOS, Windows and Android. Reports are welcome.
 
-| | Download | Upload |
-|---|---|---|
-| `picodongle-wifi` | about 6 Mbit/s | about 7 Mbit/s |
-| `picodongle-net` | about 2.5 Mbit/s | about 3.5 Mbit/s |
+## If something doesn't work
 
-Fedora (Linux 7.2) recognizes `picodongle-wifi` and scans with it. The Pico W builds, and `picodongle-net` on macOS,
-Windows and Android, have not been tried yet.
+- **No new Wi-Fi card:** check `sudo dmesg | grep brcmfmac`. The kernel needs `CONFIG_BRCMFMAC_USB=y`.
+- **Your network is missing:** the Pico only sees 2.4 GHz networks.
+- **The PC already has Wi-Fi:** the menu may still show the built-in card. Look for a way to switch adapters, or use
+  `nmcli device wifi list ifname wlan1` with the name of the new card.
+- **Transfers stall while a cable is plugged into the same network:** replies can come back over the cable. Use only one.
+- **`non WLAN interface 1` and `no clm_blob available` in the log** are harmless.
 
-With `picodongle-wifi`, Linux logs `brcmf_usb_probe: non WLAN interface 1` once. That is the interface for updates.
+## Update
 
-## Flash
-
-`picodongle-wifi`, without any tools: download the `.uf2` file for your board from the
-[releases](https://github.com/daniel100097/picodongle/releases), hold BOOTSEL while plugging the Pico in, and copy
-the file onto the drive that appears.
-
-From source, you need Rust and [picotool](https://github.com/raspberrypi/pico-sdk-tools/releases) on your `PATH`.
-Hold BOOTSEL while plugging the Pico in, then run one of these. From then on you can update without the button,
-also with `./flash.sh FILE.uf2`. On Linux that needs root, or a udev rule that gives you access to the device.
+With [picotool](https://github.com/raspberrypi/pico-sdk-tools/releases) on your `PATH`, v0.1.2 and newer can be updated
+without BOOTSEL:
 
 ```sh
-cargo pico2-w-wifi   # picodongle-wifi on a Pico 2 W
-cargo pico-w-wifi    # picodongle-wifi on a Pico W
-
-export WIFI_SSID='my network' WIFI_PASSWORD='my password'   # empty password = open network
-cargo pico2-w-net    # picodongle-net on a Pico 2 W
-cargo pico-w-net     # picodongle-net on a Pico W
+sudo ./flash.sh picodongle-wifi-pico2-w.uf2
 ```
 
-`picodongle-net` has the password compiled in, so anyone holding the stick can read it out, and you should not
-share those builds. `picodongle-wifi` stores nothing.
+`sudo` is needed because normal users can't access USB devices directly. If `sudo` doesn't find picotool, use
+`sudo env PATH="$PATH" ./flash.sh ...`.
 
-LED: on `picodongle-wifi`, on means the Wi-Fi chip has started. On `picodongle-net`, solid means connected and
-blinking means it can't join (wrong name or password, out of range).
+## Build from source
+
+You need [Rust](https://rustup.rs) and picotool. The first time, hold BOOTSEL while plugging the Pico in.
+
+```sh
+cargo pico2-w-wifi   # build picodongle-wifi and flash it onto a Pico 2 W
+cargo pico-w-wifi    # the same for a Pico W
+
+export WIFI_SSID='my network' WIFI_PASSWORD='my password'   # empty password = open network
+cargo pico2-w-net    # build picodongle-net and flash it onto a Pico 2 W
+cargo pico-w-net     # the same for a Pico W
+```
+
+If flashing fails for lack of access rights, run `sudo ./flash.sh` with the path that cargo printed.
 
 ## How it works
 
-Linux already has a driver for Broadcom USB Wi-Fi sticks, and it speaks the same protocol as the Pico's Wi-Fi
-chip. `picodongle-wifi` boots the chip, poses as such a stick whose firmware is already running, and passes
-messages between USB and the chip. `picodongle-net` joins the network itself and forwards Ethernet frames
-over USB (CDC-NCM).
+Linux already has a driver for Broadcom USB Wi-Fi sticks, and it speaks the same protocol as the Pico's Wi-Fi chip.
+`picodongle-wifi` starts the chip, poses as such a stick whose firmware is already running, and passes messages between
+USB and the chip. `picodongle-net` joins the network itself and forwards Ethernet frames over USB (CDC-NCM).
 
-- `src/wifi.rs`, `src/brcm_usb.rs`: `picodongle-wifi`
-- `src/net.rs`: `picodongle-net`
-- `src/board.rs`, `src/bridge.rs`, `src/update.rs`: shared by both
-- `vendor/cyw43`: [cyw43](https://github.com/embassy-rs/embassy) 0.7.0 plus a passthrough mode; changes are
-  marked `picodongle:`
-- `vendor/embassy-net-driver-channel`: 0.4.0 plus a receive call that can't deadlock with that mode
-- `firmware/`: the Wi-Fi chip's firmware, from embassy `cyw43-v0.7.0`
-- `sim/`: plugs the `picodongle-wifi` code into the running kernel with a pretend Wi-Fi chip, no Pico needed.
-  Run it in a VM as root, with the `vhci-hcd` and `brcmfmac` modules loaded.
+| Path | What it is |
+|---|---|
+| `src/wifi.rs`, `src/brcm_usb.rs` | `picodongle-wifi` |
+| `src/net.rs` | `picodongle-net` |
+| `src/board.rs`, `src/bridge.rs`, `src/update.rs` | shared by both |
+| `vendor/cyw43` | [cyw43](https://github.com/embassy-rs/embassy) 0.7.0 with a passthrough mode and fixes, marked `picodongle:` |
+| `vendor/embassy-net-driver-channel` | 0.4.0 with a receive call that can't deadlock with that mode |
+| `firmware/` | the Wi-Fi chip's own firmware, from embassy `cyw43-v0.7.0` |
+| `sim/` | runs `picodongle-wifi` against a real Linux kernel with a pretend Wi-Fi chip, no Pico needed |
 
-## Release
+`sim/` plugs a virtual USB device into the running kernel, so use it in a VM: as root, with the `vhci-hcd` and `brcmfmac`
+modules loaded.
 
-GitHub Actions builds every push. To publish, set the version in `Cargo.toml` and push a matching tag, such as `v0.1.0`.
+GitHub Actions lints and builds every push. To publish a release, set the version in `Cargo.toml`, run `cargo check --bin picodongle-wifi`,
+and push a matching tag like `v1.2.3`.
 
 ## USB IDs
 
-`picodongle-wifi` uses Broadcom's `0a5c:0bdc`, because that is what the driver looks for, and `picodongle-net`
-the pid.codes test ID `1209:0001`. Neither is for devices you give away or sell.
+`picodongle-wifi` uses Broadcom's `0a5c:0bdc`, because that is what the driver looks for, and `picodongle-net` the
+pid.codes test ID `1209:0001`. Neither is for devices you give away or sell.
 
 ## License
 
-[MIT](LICENSE), except for third-party parts: the crates in `vendor/` are MIT or Apache-2.0. `firmware/` is under the Infineon Permissive Binary License. The texts are in
-those folders. This project is not affiliated with Raspberry Pi, Broadcom or Infineon.
+[MIT](LICENSE). Third-party parts have their own licenses, included in their folders: the crates in `vendor/` are MIT or
+Apache-2.0, and `firmware/` is under the Infineon Permissive Binary License.
+
+This project is not affiliated with Raspberry Pi, Broadcom or Infineon.
