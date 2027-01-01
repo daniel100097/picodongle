@@ -24,6 +24,7 @@ const AP: [u8; 6] = [0x28, 0xcd, 0xc1, 0xaa, 0x00, 0x00];
 const NETWORKS: usize = 70;
 
 const UNSUPPORTED: i32 = -23;
+const NOT_DOWN: i32 = -5;
 const SET_SSID: u32 = 0;
 const JOIN: u32 = 1;
 const AUTH: u32 = 3;
@@ -166,6 +167,8 @@ fn checksum(data: &[u8]) -> u16 {
 struct Firmware<'a> {
     air: &'a Air,
     password_set: bool,
+    /// The first attempt to join is turned away, like a router does that still has us on its list.
+    turned_away: bool,
     /// Settings are remembered and can be read back.
     vars: HashMap<String, Vec<u8>>,
 }
@@ -216,6 +219,12 @@ impl Firmware<'_> {
                 self.password_set = true;
                 Ok(vec![])
             }
+            (26, _) if !self.turned_away => {
+                self.turned_away = true;
+                self.air.event(SET_SSID, 1, 0, AP, &[]);
+                Ok(vec![])
+            }
+            (263, "ampdu_ba_wsize") if self.turned_away => Err(NOT_DOWN), // cyw43 sets it on every attempt
             (26, _) | (263, "join") => {
                 let ssid = body.windows(11).find(|w| w.starts_with(b"pico-sim-")).expect("unknown network");
                 let mut ap = AP;
@@ -252,6 +261,8 @@ impl Firmware<'_> {
             Err(e) => {
                 r[8] |= 1;
                 r[12..16].copy_from_slice(&e.to_le_bytes());
+                r.extend(body);
+                r.resize(16 + wanted, 0);
             }
         }
         Some(r)
@@ -261,7 +272,8 @@ impl Firmware<'_> {
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     let air = Air::default();
-    let spi = chip::Spi::new(&air, Firmware { air: &air, password_set: false, vars: HashMap::new() });
+    let spi =
+        chip::Spi::new(&air, Firmware { air: &air, password_set: false, turned_away: false, vars: HashMap::new() });
 
     // From here on, the same steps as in src/wifi.rs
     let fw = cyw43::aligned_bytes!("../../firmware/43439A0.bin");

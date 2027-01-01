@@ -47,7 +47,8 @@ async fn main(spawner: Spawner) {
 
     let stick = async {
         control.init(board::CLM).await;
-        control.set_power_management(cyw43::PowerManagementMode::Performance).await;
+        // Even `Performance` naps after 20 ms without traffic, which slows down transfers a lot.
+        control.set_power_management(cyw43::PowerManagementMode::None).await;
         let mac = control.address().await;
 
         let mut config = embassy_usb::Config::new(0x1209, 0x0001); // pid.codes ID for private testing

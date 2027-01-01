@@ -744,12 +744,16 @@ where
                 trace!("    {:?}", cdc_header);
 
                 if cdc_header.id == self.ioctl_id {
+                    // picodongle: upstream panics on any error. But `join` sets "ampdu_ba_wsize", which the chip
+                    // refuses from the second attempt on. Going on without a response is fine for everything
+                    // that is only set; what `init` has to read still checks the length.
                     if cdc_header.status != 0 {
-                        // TODO: propagate error instead
-                        panic!("IOCTL error {}", cdc_header.status as i32);
+                        let status = cdc_header.status as i32;
+                        warn!("IOCTL error {}", status);
+                        self.ioctl_state.ioctl_done(&[]);
+                    } else {
+                        self.ioctl_state.ioctl_done(response);
                     }
-
-                    self.ioctl_state.ioctl_done(response);
                 }
             }
             CHANNEL_TYPE_EVENT => {
