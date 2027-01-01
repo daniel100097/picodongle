@@ -1,0 +1,76 @@
+# Lints and builds everything on each push. A tag like v0.1.0 also publishes a release.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { board: pico-w, target: thumbv6m-none-eabi, family: rp2040 }
+          - { board: pico2-w, target: thumbv8m.main-none-eabihf, family: rp2350-arm-s }
+    env:
+      TARGET: ${{ matrix.target }}
+      UF2: picodongle-wifi-${{ matrix.board }}.uf2
+      FAMILY: ${{ matrix.family }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: cargo fmt --check
+      - name: Lint both firmwares
+        run: cargo clippy --locked --release --target "$TARGET"
+        env: # only picodongle-net needs these; it is checked here but never published
+          WIFI_SSID: example
+          WIFI_PASSWORD: example-password
+      - run: cargo build --locked --release --target "$TARGET" --bin picodongle-wifi
+      - name: Convert to UF2
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/picotool.tar.gz" https://github.com/raspberrypi/pico-sdk-tools/releases/download/v2.3.1-0/picotool-2.3.1-x86_64-lin.tar.gz
+          echo "878a1a1e7d8336b8be60300c7218f366d9790c0d3a211b181d6d172e80b1248e  $RUNNER_TEMP/picotool.tar.gz" | sha256sum --check
+          tar xzf "$RUNNER_TEMP/picotool.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/picotool/picotool" uf2 convert "target/$TARGET/release/picodongle-wifi" -t elf "$UF2" --family "$FAMILY"
+          "$RUNNER_TEMP/picotool/picotool" info "$UF2"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.UF2 }}
+          path: ${{ env.UF2 }}
+          if-no-files-found: error
+
+  simulator:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install && rustup target add x86_64-unknown-linux-musl
+      - run: cargo clippy --locked --release
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [firmware, simulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag and Cargo.toml must agree
+        run: grep -qxF "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - run: |
+          cp firmware/LICENSE-permissive-binary-license-1.0.txt dist/LICENSE-wifi-chip-firmware.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "picodongle $GITHUB_REF_NAME" --notes-file .github/release-notes.md dist/*

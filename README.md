@@ -23,7 +23,11 @@ Early and experimental.
 
 ## Flash
 
-You need Rust and [picotool](https://github.com/raspberrypi/pico-sdk-tools/releases) on your `PATH`.
+`picodongle-wifi`, without any tools: download the `.uf2` file for your board from the
+[releases](https://github.com/daniel100097/picodongle/releases), hold BOOTSEL while plugging the Pico in, and copy
+the file onto the drive that appears.
+
+From source, you need Rust and [picotool](https://github.com/raspberrypi/pico-sdk-tools/releases) on your `PATH`.
 Hold BOOTSEL while plugging the Pico in, then:
 
 ```sh
@@ -56,6 +60,10 @@ over USB (CDC-NCM).
 - `firmware/`: the Wi-Fi chip's firmware, from embassy `cyw43-v0.7.0`
 - `sim/`: plugs the `picodongle-wifi` code into the running kernel with a pretend Wi-Fi chip, no Pico needed.
   Run it in a VM as root, with the `vhci-hcd` and `brcmfmac` modules loaded.
+
+## Release
+
+GitHub Actions builds every push. To publish, set the version in `Cargo.toml` and push a matching tag, such as `v0.1.0`.
 
 ## USB IDs
 

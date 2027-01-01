@@ -1,3 +1,4 @@
 [toolchain]
 channel = "stable"
 targets = ["thumbv6m-none-eabi", "thumbv8m.main-none-eabihf"]
+components = ["clippy", "rustfmt"]
