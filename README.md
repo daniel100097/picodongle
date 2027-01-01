@@ -15,13 +15,17 @@ Both are limited to 2.4 GHz networks and a few Mbit/s (USB full speed is 12 Mbit
 
 ## Status
 
-- `picodongle-wifi`: works on a real Pico 2 W. It joined a WPA2 network from Raspberry Pi OS (Linux 6.18), with
-  IPv4 and IPv6, at about 3 Mbit/s down and 4 Mbit/s up. Fedora (Linux 7.2) recognizes it and scans. The Pico W
-  build has not been tried on hardware yet.
-- `picodongle-net`: builds, not tested yet.
+Both firmwares work on a real Pico 2 W, tested with Raspberry Pi OS (Linux 6.18) on a WPA2 network:
 
-Known issue: during uploads the kernel log may show `non-BCDC packet received, flags 0x0`. Linux skips these
-packets, and no effect on transfers has been seen.
+| | Download | Upload |
+|---|---|---|
+| `picodongle-wifi` | about 6 Mbit/s | about 7 Mbit/s |
+| `picodongle-net` | about 2.5 Mbit/s | about 3.5 Mbit/s |
+
+Fedora (Linux 7.2) recognizes `picodongle-wifi` and scans with it. The Pico W builds, and `picodongle-net` on macOS,
+Windows and Android, have not been tried yet.
+
+With `picodongle-wifi`, Linux logs `brcmf_usb_probe: non WLAN interface 1` once. That is the interface for updates.
 
 ## Flash
 
@@ -30,7 +34,8 @@ packets, and no effect on transfers has been seen.
 the file onto the drive that appears.
 
 From source, you need Rust and [picotool](https://github.com/raspberrypi/pico-sdk-tools/releases) on your `PATH`.
-Hold BOOTSEL while plugging the Pico in, then:
+Hold BOOTSEL while plugging the Pico in, then run one of these. From then on you can update without the button,
+also with `./flash.sh FILE.uf2`. On Linux that needs root, or a udev rule that gives you access to the device.
 
 ```sh
 cargo pico2-w-wifi   # picodongle-wifi on a Pico 2 W
@@ -56,7 +61,7 @@ over USB (CDC-NCM).
 
 - `src/wifi.rs`, `src/brcm_usb.rs`: `picodongle-wifi`
 - `src/net.rs`: `picodongle-net`
-- `src/board.rs`, `src/bridge.rs`: shared by both
+- `src/board.rs`, `src/bridge.rs`, `src/update.rs`: shared by both
 - `vendor/cyw43`: [cyw43](https://github.com/embassy-rs/embassy) 0.7.0 plus a passthrough mode; changes are
   marked `picodongle:`
 - `vendor/embassy-net-driver-channel`: 0.4.0 plus a receive call that can't deadlock with that mode
