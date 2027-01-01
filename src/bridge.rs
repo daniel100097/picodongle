@@ -11,7 +11,7 @@ pub(crate) async fn receive<const N: usize>(wifi: &RefCell<NetDriver<'_>>, frame
     frame.clear();
     poll_fn(|cx| {
         let mut wifi = wifi.borrow_mut();
-        let Some((token, _)) = wifi.receive(cx) else { return Poll::Pending };
+        let Poll::Ready(token) = wifi.poll_receive(cx) else { return Poll::Pending };
         let _ = token.consume(|f| frame.extend_from_slice(f));
         Poll::Ready(())
     })

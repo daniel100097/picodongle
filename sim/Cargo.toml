@@ -18,6 +18,9 @@ embassy-usb = "0.6"
 heapless = "0.9"
 tokio = { version = "1", features = ["rt", "net", "io-util", "sync", "time", "macros"] }
 
+[patch.crates-io]
+embassy-net-driver-channel = { path = "../vendor/embassy-net-driver-channel" }
+
 # Strict like the firmware, except that a test tool may panic.
 [lints.rust]
 warnings = "deny"

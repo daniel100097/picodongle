@@ -54,6 +54,8 @@ arithmetic_side_effects = "deny"
 as_conversions = "deny"
 allow_attributes_without_reason = "deny"
 
-# cyw43 0.7.0 plus a passthrough mode for picodongle-wifi; grep for "picodongle:" to see the changes.
+# cyw43 0.7.0 plus a passthrough mode, and embassy-net-driver-channel 0.4.0 plus a receive call that can't
+# deadlock with it. Grep for "picodongle:" to see the changes.
 [patch.crates-io]
+embassy-net-driver-channel = { path = "vendor/embassy-net-driver-channel" }
 cyw43 = { path = "vendor/cyw43" }

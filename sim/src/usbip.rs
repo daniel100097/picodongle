@@ -1,7 +1,9 @@
 //! An `embassy-usb` driver that plugs the device into this machine's kernel through `vhci-hcd` (USB/IP).
 //! Packets are 64 bytes, like on the Pico, so transfers are split and terminated as on the real wire.
 
-use std::{cell::RefCell, collections::BTreeMap, collections::VecDeque, fs, io, os::fd::AsRawFd, rc::Rc};
+use std::{
+    cell::RefCell, collections::BTreeMap, collections::VecDeque, fs, io, os::fd::AsRawFd, rc::Rc, time::Duration,
+};
 
 use embassy_usb::driver::{self as usb, Direction, EndpointAddress, EndpointError, EndpointInfo, EndpointType};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -30,6 +32,8 @@ struct Queue {
 struct Inner {
     queues: BTreeMap<u8, Queue>,
     replies: VecDeque<Vec<u8>>,
+    /// Bulk packets moved so far, to keep to the speed of the real bus.
+    bulk_packets: u32,
 }
 
 #[derive(Clone, Default)]
@@ -44,6 +48,19 @@ impl Port {
                 return x;
             }
             self.0.1.notified().await;
+        }
+    }
+
+    /// USB full speed has room for 19 bulk packets per millisecond. Without this limit the queues in
+    /// the firmware never fill up, which hides bugs that a real Pico has.
+    async fn pace(&self) {
+        let packets = {
+            let mut inner = self.0.0.borrow_mut();
+            inner.bulk_packets += 1;
+            inner.bulk_packets
+        };
+        if packets.is_multiple_of(19) {
+            tokio::time::sleep(Duration::from_millis(1)).await;
         }
     }
 
@@ -233,6 +250,7 @@ impl usb::Endpoint for Ep {
 
 impl usb::EndpointOut for Ep {
     async fn read(&mut self, buf: &mut [u8]) -> Result<usize, EndpointError> {
+        self.port.pace().await;
         let addr = self.info.addr.into();
         self.port
             .wait(|i| {
@@ -260,6 +278,7 @@ impl usb::EndpointOut for Ep {
 
 impl usb::EndpointIn for Ep {
     async fn write(&mut self, packet: &[u8]) -> Result<(), EndpointError> {
+        self.port.pace().await;
         let addr = self.info.addr.into();
         self.port
             .wait(|i| {

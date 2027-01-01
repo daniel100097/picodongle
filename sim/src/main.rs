@@ -40,6 +40,10 @@ struct Air {
 
 impl Air {
     fn push(&self, channel: u8, payload: Vec<u8>) {
+        // Like the real chip, drop network packets when the Pico doesn't keep up. Events are never dropped.
+        if channel == 2 && self.frames.borrow().len() >= 32 {
+            return;
+        }
         self.frames.borrow_mut().push_back((channel, payload));
         self.notify.notify_one();
     }
