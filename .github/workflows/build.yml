@@ -72,5 +72,6 @@ jobs:
           path: dist
           merge-multiple: true
       - run: |
+          cp LICENSE dist/LICENSE.txt
           cp firmware/LICENSE-permissive-binary-license-1.0.txt dist/LICENSE-wifi-chip-firmware.txt
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "picodongle $GITHUB_REF_NAME" --notes-file .github/release-notes.md dist/*

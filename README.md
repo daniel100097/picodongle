@@ -78,7 +78,7 @@ GitHub Actions builds every push. To publish, set the version in `Cargo.toml` an
 `picodongle-wifi` uses Broadcom's `0a5c:0bdc`, because that is what the driver looks for, and `picodongle-net`
 the pid.codes test ID `1209:0001`. Neither is for devices you give away or sell.
 
-## Third-party licenses
+## License
 
-The crates in `vendor/` are MIT or Apache-2.0. `firmware/` is under the Infineon Permissive Binary License. The texts are in
+[MIT](LICENSE), except for third-party parts: the crates in `vendor/` are MIT or Apache-2.0. `firmware/` is under the Infineon Permissive Binary License. The texts are in
 those folders. This project is not affiliated with Raspberry Pi, Broadcom or Infineon.
