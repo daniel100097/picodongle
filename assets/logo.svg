@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="picodongle logo: a USB stick sending Wi-Fi waves">
+  <g fill="none" stroke="#2f9bff" stroke-width="14" stroke-linecap="round">
+    <path d="M102.5 86.5a36 36 0 0 1 51 0"/>
+    <path d="M85.6 69.6a60 60 0 0 1 84.8 0"/>
+    <path d="M68.6 52.6a84 84 0 0 1 118.8 0"/>
+  </g>
+  <rect x="98" y="190" width="60" height="50" rx="5" fill="#c5cdd6"/>
+  <path d="M110 214h12v12h-12zM134 214h12v12h-12z" fill="#5b6673"/>
+  <rect x="82" y="102" width="92" height="100" rx="14" fill="#1f9d57"/>
+  <g fill="#f5c542">
+    <path d="M82 127a6 6 0 0 1 0 12zM82 146a6 6 0 0 1 0 12zM82 165a6 6 0 0 1 0 12z"/>
+    <path d="M174 127a6 6 0 0 0 0 12zM174 146a6 6 0 0 0 0 12zM174 165a6 6 0 0 0 0 12z"/>
+    <circle cx="128" cy="119" r="7"/>
+  </g>
+  <rect x="108" y="138" width="40" height="40" rx="6" fill="#10281b"/>
+</svg>

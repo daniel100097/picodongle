@@ -1,0 +1,13 @@
+[build]
+target = "thumbv8m.main-none-eabihf" # Pico 2 W
+
+[target.'cfg(all(target_arch = "arm", target_os = "none"))']
+runner = "picotool load -u -v -x -t elf"
+
+[alias]
+# Network adapter, for any device
+pico-w-net = "run --release --target thumbv6m-none-eabi --bin picodongle-net"
+pico2-w-net = "run --release --target thumbv8m.main-none-eabihf --bin picodongle-net"
+# Wi-Fi card, for Linux PCs
+pico-w-wifi = "run --release --target thumbv6m-none-eabi --bin picodongle-wifi"
+pico2-w-wifi = "run --release --target thumbv8m.main-none-eabihf --bin picodongle-wifi"

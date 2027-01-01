@@ -1,0 +1,59 @@
+[package]
+name = "picodongle"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "picodongle-wifi"
+
+# Shows up as a network adapter; joins one fixed network by itself.
+[[bin]]
+name = "picodongle-net"
+path = "src/net.rs"
+
+# Shows up as a real Wi-Fi card on Linux; the PC picks the network.
+[[bin]]
+name = "picodongle-wifi"
+path = "src/wifi.rs"
+
+[dependencies]
+cortex-m = { version = "0.7", features = ["inline-asm"] }
+cortex-m-rt = "0.7"
+cyw43 = "0.7"
+cyw43-pio = "0.10"
+embassy-executor = { version = "0.10", features = ["platform-cortex-m", "executor-thread"] }
+embassy-futures = "0.1"
+embassy-net-driver = "0.2"
+embassy-rp = { version = "0.10", features = ["time-driver", "critical-section-impl"] }
+embassy-sync = "0.8"
+embassy-time = "0.5"
+embassy-usb = "0.6" # 0.7 needs a newer embassy-rp than 0.10
+heapless = "0.9"
+
+# The build target picks the chip: thumbv6m = Pico W, thumbv8m = Pico 2 W.
+[target.thumbv6m-none-eabi.dependencies]
+embassy-rp = { version = "0.10", features = ["rp2040"] }
+
+[target."thumbv8m.main-none-eabihf".dependencies]
+embassy-rp = { version = "0.10", features = ["rp235xa", "binary-info"] }
+
+[lints.rust]
+warnings = "deny"
+unsafe_code = "forbid"
+unused_qualifications = "deny"
+unreachable_pub = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+# A panic resets the stick, so everything that can panic has to be justified where it is used.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+as_conversions = "deny"
+allow_attributes_without_reason = "deny"
+
+# cyw43 0.7.0 plus a passthrough mode for picodongle-wifi; grep for "picodongle:" to see the changes.
+[patch.crates-io]
+cyw43 = { path = "vendor/cyw43" }
