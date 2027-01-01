@@ -710,6 +710,14 @@ where
 
         let channel = sdpcm_header.channel_and_flags & 0x0f;
 
+        // picodongle: while we transmit, the chip also sends packets that only carry new credit, which is
+        // dealt with above. What follows their header isn't a frame, so don't pass it on as one.
+        if matches!(channel, CHANNEL_TYPE_EVENT | CHANNEL_TYPE_DATA)
+            && payload.first().is_none_or(|flags| flags >> BDC_VERSION_SHIFT != BDC_VERSION)
+        {
+            return;
+        }
+
         match channel {
             // picodongle: a raw response goes back whole, including its status. One that comes after we
             // gave up waiting is dropped here; below, an error status would panic.

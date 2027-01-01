@@ -83,6 +83,9 @@ impl<'a> Spi<'a> {
             2 => {
                 assert_eq!(payload[0], 0x20, "BDC version");
                 self.air.answer(payload);
+                if self.air.frames.borrow().is_empty() {
+                    self.air.push(2, vec![0; 8]); // nothing to say, but the Pico needs new credit to go on sending
+                }
             }
             c => panic!("packet on channel {c}"),
         }
