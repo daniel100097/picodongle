@@ -4,5 +4,5 @@ Makes a Pico W or Pico 2 W show up as a Wi-Fi card on Linux.
 2. Copy the file for your board onto it: `picodongle-wifi-pico-w.uf2` or `picodongle-wifi-pico2-w.uf2`.
 3. When the LED turns on, choose a 2.4 GHz network in your PC's Wi-Fi menu.
 
-Experimental; see [Status](https://github.com/daniel100097/picodongle#status) for what has been tested.
+See [Status](https://github.com/daniel100097/picodongle#status) for what has been tested.
 `picodongle-net` is not included because it has a network name and password built in: build it yourself.
